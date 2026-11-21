@@ -1,5 +1,5 @@
 import React from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ExternalLink, Radio, ShoppingBag } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.js'
 import { liveFromSettings, platformLabel } from '../lib/live.js'
@@ -18,7 +18,7 @@ export default function LiveSection() {
   return (
     <section id="live" className="vs-section" style={{ paddingTop: 32, scrollMarginTop: 80 }} aria-labelledby="live-title">
       <div className="vs-container">
-        <motion.div className={`vs-live${live.vertical ? ' vs-live--vertical' : ''}`}
+        <m.div className={`vs-live${live.vertical ? ' vs-live--vertical' : ''}`}
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
 
@@ -52,7 +52,7 @@ export default function LiveSection() {
               </a>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   )

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { useSettings } from '../hooks/useSettings.js'
 
 const DEFAULTS = {
@@ -40,7 +40,7 @@ export default function Team() {
 function Member({ member, index }) {
   const [err, setErr] = useState(false)
   return (
-    <motion.article
+    <m.article
       initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }}
       transition={{ duration: 0.5, delay: index * 0.06, ease: [0.16, 1, 0.3, 1] }}
       style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
@@ -58,6 +58,6 @@ function Member({ member, index }) {
         {member.role && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-gold)', marginTop: 4 }}>{member.role}</div>}
         {member.description && <p style={{ fontSize: 14, color: 'var(--color-muted)', lineHeight: 1.6, marginTop: 8 }}>{member.description}</p>}
       </div>
-    </motion.article>
+    </m.article>
   )
 }

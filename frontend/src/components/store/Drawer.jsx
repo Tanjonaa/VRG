@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 
 /* Tiroir latéral partagé (panier, compte, connexion) :
@@ -34,10 +34,10 @@ export default function Drawer({ isOpen, onClose, title, icon, actions, footer, 
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div key="backdrop" onClick={onClose} aria-hidden="true"
+          <m.div key="backdrop" onClick={onClose} aria-hidden="true"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
             style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-          <motion.div key="panel" role="dialog" aria-modal="true" aria-labelledby={titleId}
+          <m.div key="panel" role="dialog" aria-modal="true" aria-labelledby={titleId}
             className="vs-drawer" style={{ maxWidth }}
             initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
@@ -55,7 +55,7 @@ export default function Drawer({ isOpen, onClose, title, icon, actions, footer, 
             </div>
             <div className="vs-drawer__body">{children}</div>
             {footer && <div className="vs-drawer__foot">{footer}</div>}
-          </motion.div>
+          </m.div>
         </>
       )}
     </AnimatePresence>

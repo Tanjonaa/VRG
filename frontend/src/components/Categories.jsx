@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { fetchProducts, firstImage } from '../lib/product.js'
 
@@ -36,7 +36,7 @@ export default function Categories() {
 
         <div className="vs-cat-grid">
           {cats.map((c, i) => (
-            <motion.a key={c.name} href={`/catalogue?cat=${encodeURIComponent(c.name)}`} className="vs-cat"
+            <m.a key={c.name} href={`/catalogue?cat=${encodeURIComponent(c.name)}`} className="vs-cat"
               initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }}
               transition={{ duration: 0.5, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}>
               {c.img && <img src={c.img} alt="" loading="lazy" />}
@@ -50,7 +50,7 @@ export default function Categories() {
                   <ArrowUpRight size={18} />
                 </span>
               </div>
-            </motion.a>
+            </m.a>
           ))}
         </div>
       </div>

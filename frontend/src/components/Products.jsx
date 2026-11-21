@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Package } from 'lucide-react'
 import ProductCard, { ProductCardSkeleton } from './store/ProductCard.jsx'
 import { fetchProducts } from '../lib/product.js'
@@ -58,11 +58,11 @@ export default function Products() {
           </div>
         ) : (
           <AnimatePresence mode="wait">
-            <motion.div key={active} className="vs-grid-products"
+            <m.div key={active} className="vs-grid-products"
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
               {visible.map(p => <ProductCard key={p.id} product={p} />)}
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         )}
 

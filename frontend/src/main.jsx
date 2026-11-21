@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react'
 import ReactDOM from 'react-dom/client'
+import { LazyMotion, domAnimation } from 'framer-motion'
 import App from './App.jsx'
 import './index.css'
 
@@ -23,13 +24,15 @@ const isCatalogue  = path.startsWith('/catalogue') || path.startsWith('/produit/
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Suspense fallback={fallback}>
-      {isAdmin     ? <AdminApp />   :
-       isLivreur   ? <LivreurApp /> :
-       isPrivacy   ? <PrivacyPage />:
-       isCGU       ? <CGUPage />    :
-       isCatalogue ? <Shop />        :
-       <App />}
-    </Suspense>
+    <LazyMotion features={domAnimation}>
+      <Suspense fallback={fallback}>
+        {isAdmin     ? <AdminApp />   :
+         isLivreur   ? <LivreurApp /> :
+         isPrivacy   ? <PrivacyPage />:
+         isCGU       ? <CGUPage />    :
+         isCatalogue ? <Shop />        :
+         <App />}
+      </Suspense>
+    </LazyMotion>
   </React.StrictMode>,
 )

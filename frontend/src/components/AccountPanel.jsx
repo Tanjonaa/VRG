@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import {
   Package, LogOut, User, Phone, Mail, Lock, Eye, EyeOff,
   Check, AlertCircle, ChevronDown, MapPin, Clock, CreditCard, Truck,
@@ -73,7 +73,7 @@ export default function AccountPanel({ isOpen, onClose }) {
         </div>
 
         <AnimatePresence mode="wait">
-          <motion.div key={tab} role="tabpanel" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
+          <m.div key={tab} role="tabpanel" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
             style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
             {tab === 'orders'  && <OrdersSection orders={orders} onClose={onClose} />}
             {tab === 'rewards' && <>
@@ -81,7 +81,7 @@ export default function AccountPanel({ isOpen, onClose }) {
               <ReferralSection data={referralData} />
             </>}
             {tab === 'profile' && <ProfileSection user={user} />}
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </div>
     </Drawer>
@@ -235,7 +235,7 @@ function FidelitySection({ orders, referralPoints = 0 }) {
           <div style={{ marginTop: 18 }}>
             <div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Progression vers ${next.name}`}
               style={{ height: 8, borderRadius: 99, background: 'var(--color-surface-2)', overflow: 'hidden' }}>
-              <motion.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.8, ease: 'easeOut' }}
+              <m.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.8, ease: 'easeOut' }}
                 style={{ height: '100%', borderRadius: 99, background: tier.color }} />
             </div>
             <p style={{ fontSize: 13, color: 'var(--color-muted)', marginTop: 8 }}>
@@ -391,7 +391,7 @@ function OrderCard({ order: o }) {
 
       <AnimatePresence initial={false}>
         {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
+          <m.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
             <div style={{ borderTop: '1px solid var(--color-border)', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {o.items?.map((item, j) => (
                 <div key={j} className="vs-row"><span>{item.name} × {item.qty}</span><span>{ar(item.price * item.qty)}</span></div>
@@ -407,7 +407,7 @@ function OrderCard({ order: o }) {
               </div>
               {o.status === 'Livré' && <InvoiceButton orderId={o.id} />}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </li>
@@ -451,9 +451,9 @@ function Collapsible({ open, onToggle, label, children }) {
       </button>
       <AnimatePresence initial={false}>
         {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
+          <m.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
             <div style={{ padding: '4px 16px 16px' }}>{children}</div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

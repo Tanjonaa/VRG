@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { Trash2, Plus, Minus, ShoppingBag, MapPin, CheckCircle2, ChevronLeft, LogIn, Copy, Check, Phone, User, Hash, ArrowRight, Package, AlertCircle } from 'lucide-react'
 import { useCart } from '../context/CartContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -139,7 +139,7 @@ export default function CartPanel({ isOpen, onClose, onOpenAuth }) {
       footer={footer}>
       <AnimatePresence mode="wait">
         {view === 'cart' && (
-          <motion.div key="cart" {...fade}>
+          <m.div key="cart" {...fade}>
             {items.length === 0
               ? <EmptyCart onClose={onClose} />
               : <ul className="vs-drawer__pad" style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -147,18 +147,18 @@ export default function CartPanel({ isOpen, onClose, onOpenAuth }) {
                     {items.map(item => <CartItem key={item.id} item={item} updateQty={updateQty} removeItem={removeItem} />)}
                   </AnimatePresence>
                 </ul>}
-          </motion.div>
+          </m.div>
         )}
         {view === 'checkout' && (
-          <motion.div key="checkout" {...fade}>
+          <m.div key="checkout" {...fade}>
             <CheckoutForm {...{ payment, setPayment, address, setAddress, zone, setZone, setHours, note, setNote, transferPhone, setTransferPhone, transferName, setTransferName, transferId, setTransferId }}
               onSubmit={handleCheckout} onBack={() => setView('cart')} />
-          </motion.div>
+          </m.div>
         )}
         {view === 'success' && (
-          <motion.div key="success" {...fade}>
+          <m.div key="success" {...fade}>
             <SuccessView order={lastOrder} onDone={() => { reset(); onClose() }} />
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </Drawer>
@@ -183,7 +183,7 @@ function EmptyCart({ onClose }) {
 function CartItem({ item, updateQty, removeItem }) {
   const [err, setErr] = useState(false)
   return (
-    <motion.li layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+    <m.li layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
       transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
       <div className="vs-box" style={{ display: 'flex', gap: 14, padding: 12 }}>
         <div style={{ width: 76, height: 76, borderRadius: 10, overflow: 'hidden', flexShrink: 0, background: 'var(--color-surface-2)', display: 'grid', placeItems: 'center' }}>
@@ -213,7 +213,7 @@ function CartItem({ item, updateQty, removeItem }) {
           </div>
         </div>
       </div>
-    </motion.li>
+    </m.li>
   )
 }
 
@@ -276,7 +276,7 @@ function CheckoutForm({ payment, setPayment, address, setAddress, zone, setZone,
 
         <AnimatePresence>
           {isMobile && method && (
-            <motion.div key={payment} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+            <m.div key={payment} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} style={{ overflow: 'hidden' }}>
               <div className="vs-box" style={{ marginTop: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div>
@@ -295,7 +295,7 @@ function CheckoutForm({ payment, setPayment, address, setAddress, zone, setZone,
                   <TransferField id="tr-id" label="ID du transfert (SMS de l'opérateur)" icon={<Hash size={18} />} value={transferId} onChange={setTransferId} placeholder="Ex : PP231117.1234.A12345" />
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </Step>
@@ -331,10 +331,10 @@ function SuccessView({ order, onDone }) {
   const pm = PAYMENT_METHODS.find(m => m.id === order?.payment)
   return (
     <div className="vs-drawer__pad" style={{ textAlign: 'center', paddingTop: 40 }}>
-      <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.1, type: 'spring', stiffness: 260, damping: 18 }}
+      <m.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.1, type: 'spring', stiffness: 260, damping: 18 }}
         aria-hidden="true" style={{ width: 76, height: 76, borderRadius: 99, background: 'var(--color-success-soft)', display: 'grid', placeItems: 'center', margin: '0 auto 20px' }}>
         <CheckCircle2 size={40} color="var(--color-success)" />
-      </motion.span>
+      </m.span>
       <h3 className="vs-h2" style={{ fontSize: 24, marginBottom: 8 }}>Merci pour votre commande !</h3>
       <p style={{ fontSize: 15, color: 'var(--color-muted)', marginBottom: 28, lineHeight: 1.6 }}>
         Nous vous contactons dans les <strong style={{ color: 'var(--color-gold)' }}>5 minutes</strong> pour confirmer la livraison.

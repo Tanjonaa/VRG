@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ArrowRight, Star, Truck, Wallet, ShieldCheck } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.js'
 import { fetchProducts, firstImage, finalPrice, fmtAr, isPromo, parseJSONSetting } from '../lib/product.js'
@@ -44,22 +44,22 @@ export default function Hero() {
         {/* Texte */}
         <div>
           {hero.badge && (
-            <motion.div {...fade(0)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 14px 6px 6px', borderRadius: 99, background: 'var(--color-surface)', border: '1px solid var(--color-border)', marginBottom: 24, maxWidth: '100%' }}>
+            <m.div {...fade(0)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 14px 6px 6px', borderRadius: 99, background: 'var(--color-surface)', border: '1px solid var(--color-border)', marginBottom: 24, maxWidth: '100%' }}>
               <span style={{ padding: '3px 10px', borderRadius: 99, background: 'var(--color-gold)', color: 'var(--color-on-gold)', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>Offre</span>
               <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hero.badge}</span>
-            </motion.div>
+            </m.div>
           )}
 
-          <motion.h1 {...fade(1)} className="vs-h1" style={{ marginBottom: 20 }}>
+          <m.h1 {...fade(1)} className="vs-h1" style={{ marginBottom: 20 }}>
             {hero.title_1}{' '}
             <span className="vs-text-gold">{hero.title_2}</span>
-          </motion.h1>
+          </m.h1>
 
-          <motion.p {...fade(2)} className="vs-lead" style={{ maxWidth: 540, marginBottom: 32 }}>
+          <m.p {...fade(2)} className="vs-lead" style={{ maxWidth: 540, marginBottom: 32 }}>
             {hero.subtitle}
-          </motion.p>
+          </m.p>
 
-          <motion.div {...fade(3)} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 36 }}>
+          <m.div {...fade(3)} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 36 }}>
             <a href="/catalogue" className="vs-btn vs-btn--primary">
               {hero.btn_secondary} <ArrowRight size={18} aria-hidden="true" />
             </a>
@@ -68,21 +68,21 @@ export default function Hero() {
                 {hero.btn_primary}
               </a>
             )}
-          </motion.div>
+          </m.div>
 
           {/* Preuve sociale */}
           {hero.social_proof && (
-            <motion.div {...fade(4)} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <m.div {...fade(4)} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ display: 'flex', gap: 2 }} aria-label="Note 5 sur 5">
                 {[...Array(5)].map((_, i) => <Star key={i} size={16} fill="var(--color-gold)" color="var(--color-gold)" aria-hidden="true" />)}
               </div>
               <span style={{ fontSize: 14, color: 'var(--color-muted)' }}>{hero.social_proof}</span>
-            </motion.div>
+            </m.div>
           )}
         </div>
 
         {/* Visuel */}
-        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
+        <m.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           style={{ position: 'relative' }}>
           <div style={{ position: 'relative', borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--color-border)', aspectRatio: '4 / 3.4', background: 'var(--color-surface)' }}>
@@ -93,7 +93,7 @@ export default function Hero() {
 
           {/* Carte produit flottante */}
           {featured && (
-            <motion.a href={`/produit/${featured.id}`}
+            <m.a href={`/produit/${featured.id}`}
               initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="vs-card"
@@ -104,9 +104,9 @@ export default function Hero() {
                 <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{featured.name}</div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-gold)', fontVariantNumeric: 'tabular-nums' }}>{fmtAr(finalPrice(featured))}</div>
               </div>
-            </motion.a>
+            </m.a>
           )}
-        </motion.div>
+        </m.div>
       </div>
 
       {/* Mini barre de réassurance */}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { AuthProvider, useAuth } from '../context/AuthContext.jsx'
 import { CartProvider, useCart } from '../context/CartContext.jsx'
 import { useSettings } from '../hooks/useSettings.js'
@@ -70,9 +70,9 @@ function ProductModal({ product, onClose, onAdd }) {
 
   return (
     <AnimatePresence>
-      <motion.div className="vs-pm-backdrop" onClick={onClose}
+      <m.div className="vs-pm-backdrop" onClick={onClose}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-        <motion.div className="vs-pm" role="dialog" aria-modal="true" aria-labelledby="pm-title" tabIndex={-1}
+        <m.div className="vs-pm" role="dialog" aria-modal="true" aria-labelledby="pm-title" tabIndex={-1}
           ref={el => el && !el.contains(document.activeElement) && el.focus({ preventScroll: true })}
           onClick={e => e.stopPropagation()}
           initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24 }}
@@ -146,8 +146,8 @@ function ProductModal({ product, onClose, onAdd }) {
               </div>
             </div>
           </div>
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
     </AnimatePresence>
   )
 }
@@ -202,10 +202,10 @@ function ShopHeader({ search, setSearch, onOpenAuth, onOpenCart, navTab, setNavT
             aria-label={`Panier, ${count} article${count > 1 ? 's' : ''}`}>
             <ShoppingBag size={20} />
             {count > 0 && (
-              <motion.span key={count} initial={{ scale: 0.4 }} animate={{ scale: 1 }}
+              <m.span key={count} initial={{ scale: 0.4 }} animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 22 }} className="vs-sh__badge" aria-hidden="true">
                 {count}
-              </motion.span>
+              </m.span>
             )}
           </button>
         </div>
@@ -312,9 +312,9 @@ function FilterDrawer({ open, onClose, resultCount, ...panel }) {
     <AnimatePresence>
       {open && (
         <>
-          <motion.div className="vs-sheet-backdrop" onClick={onClose}
+          <m.div className="vs-sheet-backdrop" onClick={onClose}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-          <motion.div className="vs-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"
+          <m.div className="vs-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'tween', duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
             <div className="vs-sheet__handle" aria-hidden="true" />
@@ -331,7 +331,7 @@ function FilterDrawer({ open, onClose, resultCount, ...panel }) {
                 Voir {resultCount} produit{resultCount !== 1 ? 's' : ''}
               </button>
             </div>
-          </motion.div>
+          </m.div>
         </>
       )}
     </AnimatePresence>
@@ -439,18 +439,18 @@ function ProductList({ list, view, onAdd, onView }) {
   if (view === 'list') return (
     <div className="vs-plist">
       {list.map((p, i) => (
-        <motion.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }}>
+        <m.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }}>
           <ProductRow product={p} onAdd={onAdd} onView={onView} />
-        </motion.div>
+        </m.div>
       ))}
     </div>
   )
   return (
     <div className="vs-pgrid">
       {list.map((p, i) => (
-        <motion.div key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }}>
+        <m.div key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }}>
           <ProductCard product={p} onAdd={onAdd} onView={onView} />
-        </motion.div>
+        </m.div>
       ))}
     </div>
   )
@@ -529,7 +529,7 @@ function CartFloatBar({ onOpen }) {
   return (
     <AnimatePresence>
       {count > 0 && (
-        <motion.div className="vs-cartbar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
+        <m.div className="vs-cartbar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
           <span className="vs-cartbar__n" aria-hidden="true">{count}</span>
           <div>
@@ -539,7 +539,7 @@ function CartFloatBar({ onOpen }) {
           <button type="button" className="vs-btn vs-btn--primary vs-btn--sm" onClick={onOpen}>
             Voir le panier <ArrowRight size={16} aria-hidden="true" />
           </button>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   )

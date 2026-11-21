@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { User, ShoppingBag, Search, Menu, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useCart } from '../context/CartContext.jsx'
@@ -83,11 +83,11 @@ export default function Navbar({ onOpenAuth, onOpenAccount, onOpenCart }) {
             aria-label={`Panier, ${count} article${count > 1 ? 's' : ''}`}>
             <ShoppingBag size={20} />
             {count > 0 && (
-              <motion.span key={count} initial={{ scale: 0.4 }} animate={{ scale: 1 }}
+              <m.span key={count} initial={{ scale: 0.4 }} animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 22 }} aria-hidden="true"
                 style={{ position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: 'var(--color-gold)', color: 'var(--color-on-gold)', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }}>
                 {count}
-              </motion.span>
+              </m.span>
             )}
           </button>
         </div>
@@ -97,10 +97,10 @@ export default function Navbar({ onOpenAuth, onOpenAccount, onOpenCart }) {
       <AnimatePresence>
         {menuOpen && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setMenuOpen(false)}
               style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 150 }} />
-            <motion.aside role="dialog" aria-modal="true" aria-label="Menu"
+            <m.aside role="dialog" aria-modal="true" aria-label="Menu"
               initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
               transition={{ type: 'tween', duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               style={{ position: 'fixed', top: 0, bottom: 0, left: 0, width: 'min(320px, 86vw)', zIndex: 151, background: 'var(--color-surface)', borderRight: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column' }}>
@@ -126,7 +126,7 @@ export default function Navbar({ onOpenAuth, onOpenAccount, onOpenCart }) {
                   <User size={18} /> {user ? 'Mon compte' : 'Se connecter / S\'inscrire'}
                 </button>
               </div>
-            </motion.aside>
+            </m.aside>
           </>
         )}
       </AnimatePresence>

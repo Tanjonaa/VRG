@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { Check, ShoppingBag } from 'lucide-react'
 import { useCart } from '../context/CartContext.jsx'
 import { useSettings } from '../hooks/useSettings.js'
@@ -61,7 +61,7 @@ function PlanCard({ plan, featured, index }) {
   }
 
   return (
-    <motion.article
+    <m.article
       initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.55, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
       style={{
@@ -97,6 +97,6 @@ function PlanCard({ plan, featured, index }) {
           </li>
         ))}
       </ul>
-    </motion.article>
+    </m.article>
   )
 }

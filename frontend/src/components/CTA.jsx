@@ -1,5 +1,5 @@
 import React from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ArrowRight, MessageCircle, Truck, ShieldCheck, RotateCcw } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.js'
 import { parseJSONSetting } from '../lib/product.js'
@@ -49,7 +49,7 @@ export default function CTA() {
         </ul>
 
         {/* Bandeau d'appel à l'action */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-gold-line)', padding: 'clamp(36px, 6vw, 64px) clamp(20px, 5vw, 56px)', textAlign: 'center', background: 'radial-gradient(ellipse at top, rgba(245,183,10,0.16), transparent 65%), var(--color-surface)' }}>
@@ -67,7 +67,7 @@ export default function CTA() {
               {content.btn_products} <ArrowRight size={18} aria-hidden="true" />
             </a>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   )

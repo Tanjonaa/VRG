@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { Sparkles, X } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.js'
 
@@ -44,13 +44,13 @@ export default function AnnouncementBar() {
     <div role="region" aria-label="Annonces"
       style={{ position: 'relative', zIndex: 101, height: 36, background: 'var(--color-bg-alt)', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 44px', overflow: 'hidden' }}>
       <AnimatePresence mode="wait">
-        <motion.p key={i % texts.length} aria-live="polite"
+        <m.p key={i % texts.length} aria-live="polite"
           initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.3 }}
           style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, color: 'var(--color-muted)', whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>
           <Sparkles size={14} color="var(--color-gold)" aria-hidden="true" style={{ flexShrink: 0 }} />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{texts[i % texts.length]}</span>
-        </motion.p>
+        </m.p>
       </AnimatePresence>
       <button type="button" onClick={hide} aria-label="Masquer les annonces"
         style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', width: 32, height: 32, display: 'grid', placeItems: 'center', background: 'none', border: 'none', borderRadius: 8, color: 'var(--color-subtle)', cursor: 'pointer' }}>

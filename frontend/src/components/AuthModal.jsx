@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { Phone, Lock, User, Eye, EyeOff, AlertCircle, Check, Loader2, Mail, KeyRound, ArrowLeft, MailCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { normalizeMgPhone, MG_PHONE_HINT } from '../lib/phone.js'
@@ -279,10 +279,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
           <AnimatePresence>
             {error && (
-              <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+              <m.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                 className="vs-alert vs-alert--error" role="alert">
                 <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} /> {error}
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
 

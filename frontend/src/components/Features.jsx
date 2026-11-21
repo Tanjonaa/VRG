@@ -1,5 +1,5 @@
 import React from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { Fingerprint, Wind, Truck, Check } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.js'
 import { parseJSONSetting } from '../lib/product.js'
@@ -44,7 +44,7 @@ export default function Features() {
             const meta = CARD_META[i] || CARD_META[0]
             const Icon = meta.icon
             return (
-              <motion.article key={i}
+              <m.article key={i}
                 initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }}
                 transition={{ duration: 0.55, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
                 style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -77,7 +77,7 @@ export default function Features() {
                     </div>
                   )}
                 </div>
-              </motion.article>
+              </m.article>
             )
           })}
         </div>
