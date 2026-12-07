@@ -3,7 +3,7 @@ import { m, AnimatePresence } from 'framer-motion'
 import {
   Package, LogOut, User, Phone, Mail, Lock, Eye, EyeOff,
   Check, AlertCircle, ChevronDown, MapPin, Clock, CreditCard, Truck,
-  Star, Trophy, Zap, Gift, Copy, Users, Download, Hourglass,
+  Star, Trophy, Zap, Gift, Copy, Users, Download, Hourglass, LayoutDashboard,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../lib/api.js'
@@ -50,9 +50,16 @@ export default function AccountPanel({ isOpen, onClose }) {
     <Drawer isOpen={isOpen} onClose={onClose} title="Mon compte"
       icon={<User size={20} color="var(--color-gold)" aria-hidden="true" />}
       footer={
-        <button type="button" className="vs-btn vs-btn--ghost vs-btn--block" onClick={() => { logout(); onClose() }}>
-          <LogOut size={18} aria-hidden="true" /> Se déconnecter
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {['admin', 'moderator'].includes(user?.role) && (
+            <a href="/admin" className="vs-btn vs-btn--primary vs-btn--block">
+              <LayoutDashboard size={18} aria-hidden="true" /> Retour au panneau admin
+            </a>
+          )}
+          <button type="button" className="vs-btn vs-btn--ghost vs-btn--block" onClick={() => { logout(); onClose() }}>
+            <LogOut size={18} aria-hidden="true" /> Se déconnecter
+          </button>
+        </div>
       }>
       <div className="vs-drawer__pad" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         {/* Identité */}

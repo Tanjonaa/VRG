@@ -29,9 +29,9 @@ export function AuthProvider({ children }) {
         if (user?.role === 'livreur' && !path.startsWith('/livreur')) {
           window.location.href = '/livreur'; return
         }
-        if (['admin', 'moderator'].includes(user?.role) && !path.startsWith('/admin')) {
-          window.location.href = '/admin'; return
-        }
+        /* Admin / modérateur : pas de redirection forcée au chargement, pour
+           qu'ils puissent consulter la boutique (bouton « Voir la boutique »).
+           La redirection vers /admin se fait uniquement à la connexion. */
         return loadOrders()
       })
       .catch(() => { clearToken(); setUser(null) })
