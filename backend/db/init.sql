@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS products (
   category      VARCHAR(100),
   stock         INT          NOT NULL DEFAULT 0,
   images        LONGTEXT,                           -- JSON : [{"src":"/images/..."}]
+  compat        TEXT,                               -- JSON : ["iPhone","Android",…] (compatibilité)
   active        TINYINT(1)   DEFAULT 1,
   promo_percent INT          NOT NULL DEFAULT 0,    -- % de réduction (ex: 20 = -20%)
   promo_active  TINYINT(1)   NOT NULL DEFAULT 0,    -- 1 = promo visible dans /catalogue > Promotions

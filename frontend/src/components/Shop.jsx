@@ -8,12 +8,12 @@ import AuthModal from './AuthModal.jsx'
 import SupportChat from './SupportChat.jsx'
 import ComingSoon from './ComingSoon.jsx'
 import AccountPanel from './AccountPanel.jsx'
-import ProductCard, { ProductCardSkeleton } from './store/ProductCard.jsx'
+import ProductCard, { ProductCardSkeleton, CompatTags } from './store/ProductCard.jsx'
 import {
   X, Package, Truck, Wallet, ShieldCheck, Check, ShoppingBag, MessageCircle, Link2,
-  Search, User, ChevronRight, ChevronDown, SlidersHorizontal, LayoutGrid, List, SearchX, ArrowRight,
+  Search, User, ChevronLeft, ChevronRight, ChevronDown, SlidersHorizontal, LayoutGrid, List, SearchX, ArrowRight,
 } from 'lucide-react'
-import { isPromo, finalPrice, fmtAr } from '../lib/product.js'
+import { isPromo, finalPrice, fmtAr, parseCompat } from '../lib/product.js'
 
 /* ─── helpers ─── */
 const fmt = n => Number(n).toLocaleString('fr-FR')
@@ -36,8 +36,8 @@ function ProductModal({ product, onClose, onAdd }) {
   const [idx, setIdx]       = useState(0)
   const [added, setAdded]   = useState(false)
   const [copied, setCopied] = useState(false)
-  const imgs  = parse(product?.images)
-  const oos   = Number(product?.stock) <= 0
+  const imgs  = parse(product?.images).filter(im => im?.src)
+  const oos  = Number(product?.stock) <= 0
   const low   = !oos && Number(product?.stock) <= 5
   const promo = product ? isPromo(product) : false
   const price = product ? finalPrice(product) : 0
@@ -50,15 +50,41 @@ function ProductModal({ product, onClose, onAdd }) {
     try { await navigator.clipboard.writeText(shareUrl); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch {}
   }
 
-  useEffect(() => { setIdx(0) }, [product])
+  const many = imgs.length > 1
+  /* Défilement natif (scroll-snap) : la photo suit le doigt / le trackpad.
+     L'index affiché est déduit de la position de défilement. */
+  const trackRef = React.useRef(null)
+  const idxRef   = React.useRef(0)
+  idxRef.current = idx
+  const scrollToIdx = i => {
+    const t = trackRef.current
+    if (!t) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    t.scrollTo({ left: i * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' })
+  }
+  const go = d => scrollToIdx((idxRef.current + d + imgs.length) % imgs.length)
+  const onTrackScroll = e => {
+    const t = e.currentTarget
+    const i = Math.round(t.scrollLeft / Math.max(1, t.clientWidth))
+    if (i !== idxRef.current) setIdx(i)
+  }
+
   useEffect(() => {
-    const handler = e => { if (e.key === 'Escape') onClose() }
+    setIdx(0)
+    if (trackRef.current) trackRef.current.scrollLeft = 0
+  }, [product])
+  useEffect(() => {
+    const handler = e => {
+      if (e.key === 'Escape') onClose()
+      else if (imgs.length > 1 && e.key === 'ArrowRight') go(1)
+      else if (imgs.length > 1 && e.key === 'ArrowLeft')  go(-1)
+    }
     window.addEventListener('keydown', handler)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     document.body.classList.add('vs-drawer-open')   // masque la bulle de chat
     return () => { window.removeEventListener('keydown', handler); document.body.style.overflow = prev; document.body.classList.remove('vs-drawer-open') }
-  }, [onClose])
+  }, [onClose, imgs.length])
 
   if (!product) return null
 
@@ -85,13 +111,23 @@ function ProductModal({ product, onClose, onAdd }) {
           {/* Visuels */}
           <div className="vs-pm__media">
             <div className="vs-pm__main">
-              {imgs[idx]?.src
-                ? <>
-                    {/* Fond flou (même photo) + photo entière par-dessus, jamais recadrée */}
-                    <img src={imgs[idx].src} alt="" aria-hidden="true" className="vs-pm__blur" />
-                    <img src={imgs[idx].src} alt={`${product.name} — ${product.category || 'accessoire gaming'} VaRyGasy`} className="vs-pm__photo" />
-                  </>
+              {imgs.length
+                ? <div className="vs-pm__track" ref={trackRef} onScroll={onTrackScroll}>
+                    {imgs.map((im, i) => (
+                      <div key={i} className="vs-pm__slide" aria-hidden={i !== idx}>
+                        {/* Fond flou (même photo) + photo entière par-dessus, jamais recadrée */}
+                        <img src={im.src} alt="" aria-hidden="true" className="vs-pm__blur" loading={i ? 'lazy' : undefined} />
+                        <img src={im.src} alt={`${product.name} — ${product.category || 'accessoire gaming'} VaRyGasy${many ? ` (photo ${i + 1})` : ''}`}
+                          className="vs-pm__photo" loading={i ? 'lazy' : undefined} draggable={false} />
+                      </div>
+                    ))}
+                  </div>
                 : <Package size={56} color="var(--color-subtle)" aria-hidden="true" />}
+              {many && <>
+                <button type="button" className="vs-pm__nav vs-pm__nav--prev" onClick={() => go(-1)} aria-label="Photo précédente"><ChevronLeft size={20} /></button>
+                <button type="button" className="vs-pm__nav vs-pm__nav--next" onClick={() => go(1)} aria-label="Photo suivante"><ChevronRight size={20} /></button>
+                <span className="vs-pm__count" aria-live="polite">{idx + 1} / {imgs.length}</span>
+              </>}
               <div style={{ position: 'absolute', top: 14, left: 14, display: 'flex', gap: 6 }}>
                 {promo && <span className="vs-badge vs-badge--promo">-{product.promo_percent}%</span>}
                 {oos && <span className="vs-badge vs-badge--out">Épuisé</span>}
@@ -100,7 +136,7 @@ function ProductModal({ product, onClose, onAdd }) {
             {imgs.length > 1 && (
               <div className="vs-pm__thumbs" role="group" aria-label="Photos du produit">
                 {imgs.map((im, i) => (
-                  <button key={i} type="button" onClick={() => setIdx(i)} aria-label={`Photo ${i + 1}`} aria-pressed={i === idx}>
+                  <button key={i} type="button" onClick={() => scrollToIdx(i)} aria-label={`Photo ${i + 1}`} aria-pressed={i === idx}>
                     <img src={im.src} alt="" />
                   </button>
                 ))}
@@ -121,6 +157,13 @@ function ProductModal({ product, onClose, onAdd }) {
             <span className={`vs-stock${oos ? ' vs-stock--out' : low ? ' vs-stock--low' : ''}`} style={{ fontSize: 13 }}>
               {oos ? 'Rupture de stock' : low ? `Plus que ${product.stock} en stock` : 'En stock · expédié sous 24 h'}
             </span>
+
+            {parseCompat(product.compat).length > 0 && (
+              <div className="vs-pm__compat">
+                <span className="vs-pm__compat-label">Compatible avec</span>
+                <CompatTags tags={parseCompat(product.compat)} />
+              </div>
+            )}
 
             {product.description && <p className="vs-pm__desc">{product.description}</p>}
 
@@ -240,7 +283,7 @@ function PageHead({ crumbs, title, sub }) {
 /* ══════════════════════════════════════════
    FILTRES (colonne desktop + tiroir mobile)
 ══════════════════════════════════════════ */
-function FilterPanel({ cats, total, active, setActive, price, setPrice, priceCeil, inStock, setInStock, dirty, onReset, bare }) {
+function FilterPanel({ cats, total, active, setActive, compats = [], compat = [], toggleCompat, price, setPrice, priceCeil, inStock, setInStock, dirty, onReset, bare }) {
   const value = price ?? priceCeil
   const pct   = priceCeil ? Math.round((value / priceCeil) * 100) : 100
   const step  = priceCeil > 100000 ? 5000 : 1000
@@ -270,6 +313,19 @@ function FilterPanel({ cats, total, active, setActive, price, setPrice, priceCei
           ))}
         </ul>
       </section>
+
+      {compats.length > 0 && (
+        <section className="vs-fp__sec" aria-labelledby="fp-compat">
+          <h3 id="fp-compat" className="vs-fp__label">Compatibilité</h3>
+          <div className="vs-fp__tags" role="group" aria-labelledby="fp-compat">
+            {compats.map(c => (
+              <button key={c.name} type="button" className="vs-chip" aria-pressed={compat.includes(c.name)} onClick={() => toggleCompat(c.name)}>
+                {c.name} <span className="vs-fp__n">{c.count}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="vs-fp__sec">
         <div className="vs-fp__row">
@@ -414,6 +470,7 @@ function ProductRow({ product: p, onAdd, onView }) {
         <h3 className="vs-li__name">
           <a href={`/produit/${p.id}`} className="vs-card__link" onClick={e => { e.preventDefault(); onView(p) }}>{p.name}</a>
         </h3>
+        <CompatTags tags={parseCompat(p.compat)} max={4} />
         {p.description && <p className="vs-li__desc">{p.description}</p>}
         <span className={`vs-stock${out ? ' vs-stock--out' : low ? ' vs-stock--low' : ''}`}>
           {out ? 'Indisponible' : low ? `Plus que ${p.stock} en stock` : 'En stock'}
@@ -559,6 +616,7 @@ function ShopInner() {
   const qs = new URLSearchParams(window.location.search)
   const [navTab, setNavTab]     = useState(() => ['nouveautes', 'promos'].includes(qs.get('tab')) ? qs.get('tab') : 'catalogue')
   const [active, setActive]     = useState(() => qs.get('cat') || null)
+  const [compat, setCompat]     = useState(() => qs.getAll('compat'))   // tags cochés (OU)
   const [price, setPrice]       = useState(null)          // null = pas de plafond
   const [inStock, setInStock]   = useState(false)
   const [sort, setSort]         = useState('default')
@@ -600,6 +658,16 @@ function ShopInner() {
     products.reduce((a, p) => { if (p.category) a[p.category] = (a[p.category] || 0) + 1; return a }, {})
   ).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
 
+  /* Tags de compatibilité présents dans le catalogue, regroupés sans tenir compte de la casse */
+  const compats = Object.values(
+    products.reduce((a, p) => {
+      for (const t of parseCompat(p.compat)) { const k = t.toLowerCase(); a[k] = a[k] ? { ...a[k], count: a[k].count + 1 } : { name: t, count: 1 } }
+      return a
+    }, {})
+  ).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fr'))
+  const toggleCompat = t => setCompat(cur => cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t])
+  const matchCompat  = p => !compat.length || parseCompat(p.compat).some(t => compat.some(c => c.toLowerCase() === t.toLowerCase()))
+
   /* Plafond du curseur de prix : prix le plus élevé, arrondi au multiple de 5 000 supérieur */
   const priceCeil = Math.max(5000, Math.ceil(Math.max(0, ...products.map(finalPrice)) / 5000) * 5000)
 
@@ -609,19 +677,22 @@ function ShopInner() {
   const q = search.trim().toLowerCase()
   const filtered = products
     .filter(p => !active || p.category === active)
+    .filter(matchCompat)
     .filter(p => price == null || finalPrice(p) <= price)
     .filter(p => !inStock || Number(p.stock) > 0)
-    .filter(p => !q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
+    .filter(p => !q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)
+      || parseCompat(p.compat).some(t => t.toLowerCase().includes(q)))
     .sort((a, b) =>
       sort === 'price_asc'  ? finalPrice(a) - finalPrice(b) :
       sort === 'price_desc' ? finalPrice(b) - finalPrice(a) :
       sort === 'name'       ? a.name.localeCompare(b.name, 'fr') :
       sort === 'stock'      ? Number(b.stock) - Number(a.stock) : 0)
 
-  const resetFilters = () => { setActive(null); setSearch(''); setInStock(false); setPrice(null) }
+  const resetFilters = () => { setActive(null); setCompat([]); setSearch(''); setInStock(false); setPrice(null) }
   const chips = [
     q       && { key: 'q',     label: `« ${search.trim()} »`,     clear: () => setSearch('') },
     active  && { key: 'cat',   label: active,                     clear: () => setActive(null) },
+    ...compat.map(c => ({ key: `compat-${c}`, label: c, clear: () => toggleCompat(c) })),
     price != null && { key: 'price', label: `≤ ${fmtAr(price)}`, clear: () => setPrice(null) },
     inStock && { key: 'stock', label: 'En stock',                 clear: () => setInStock(false) },
   ].filter(Boolean)
@@ -644,7 +715,7 @@ function ShopInner() {
     })
   }
 
-  const panel = { cats, total: products.length, active, setActive, price, setPrice, priceCeil, inStock, setInStock, dirty, onReset: resetFilters }
+  const panel = { cats, total: products.length, active, setActive, compats, compat, toggleCompat, price, setPrice, priceCeil, inStock, setInStock, dirty, onReset: resetFilters }
 
   /* Titre de page selon l'onglet et les filtres */
   const maxPromo = promoCount ? Math.max(...products.filter(isPromo).map(p => Number(p.promo_percent))) : 0
@@ -721,3 +792,6 @@ export default function Shop() {
     </AuthProvider>
   )
 }
+
+/* Exporté pour la page de démo (demo-galerie.html, dev uniquement) */
+export { ProductModal }

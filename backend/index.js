@@ -176,6 +176,8 @@ if (!SECRET || SECRET === 'change_this_in_production' || SECRET.length < 16) {
   )`)
   await pool.execute(`ALTER TABLE products ADD COLUMN IF NOT EXISTS promo_percent INT NOT NULL DEFAULT 0`)
   await pool.execute(`ALTER TABLE products ADD COLUMN IF NOT EXISTS promo_active TINYINT(1) NOT NULL DEFAULT 0`)
+  /* Compatibilité : tableau JSON de libellés, ex. ["iPhone","Android"] */
+  await pool.execute(`ALTER TABLE products ADD COLUMN IF NOT EXISTS compat TEXT NULL`)
   await pool.execute(`CREATE TABLE IF NOT EXISTS order_items (
     id       INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT          NOT NULL,
@@ -1062,15 +1064,40 @@ app.post('/admin/upload', adminAuth, upload.single('image'), (req, res) => {
   res.json({ src: `/images/uploads/${req.file.filename}` })
 })
 
+/* Tags de compatibilité (iPhone, Android, PC…) : liste de libellés courts,
+   sans doublon (insensible à la casse), 15 max. undefined → null (inchangé). */
+const parseCompat = raw => {
+  try { const a = JSON.parse(raw || '[]'); return Array.isArray(a) ? a : [] } catch { return [] }
+}
+/* Écriture officielle des tags courants (« android » → « Android ») — même liste que COMPAT_PRESETS (frontend) */
+const COMPAT_CANON = new Map(['iPhone', 'Android', 'iPad', 'Tablette Android', 'PC', 'Mac',
+  'PS4', 'PS5', 'Xbox', 'Nintendo Switch', 'Universel'].map(t => [t.toLowerCase(), t]))
+const normalizeCompat = compat => {
+  if (compat === undefined || compat === null) return null
+  let arr = compat
+  if (typeof arr === 'string') { try { arr = JSON.parse(arr) } catch { arr = arr.split(',') } }
+  if (!Array.isArray(arr)) return '[]'
+  const seen = new Set(), out = []
+  for (const t of arr) {
+    let v = String(t ?? '').trim().replace(/\s+/g, ' ').slice(0, 30)
+    v = COMPAT_CANON.get(v.toLowerCase()) || v
+    if (!v || seen.has(v.toLowerCase())) continue
+    seen.add(v.toLowerCase()); out.push(v)
+    if (out.length >= 15) break
+  }
+  return JSON.stringify(out)
+}
+
 /* ── GET /products (public) ─────────────────────────────── */
 app.get('/products', async (req, res) => {
   try {
     const [rows] = await pool.execute(
-      'SELECT id, name, description, price, category, stock, images, created_at, promo_percent, promo_active FROM products WHERE active=1 AND stock > 0 ORDER BY created_at DESC'
+      'SELECT id, name, description, price, category, stock, images, compat, created_at, promo_percent, promo_active FROM products WHERE active=1 AND stock > 0 ORDER BY created_at DESC'
     )
     const products = rows.map(p => ({
       ...p,
       images: (() => { try { return JSON.parse(p.images) } catch { return [] } })(),
+      compat: parseCompat(p.compat),
     }))
     res.json(products)
   } catch { res.status(500).json({ error: 'Erreur serveur' }) }
@@ -1080,11 +1107,12 @@ app.get('/products', async (req, res) => {
 app.get('/products/:id', async (req, res) => {
   try {
     const [[p]] = await pool.execute(
-      'SELECT id, name, description, price, category, stock, images, created_at, promo_percent, promo_active FROM products WHERE id=? AND active=1',
+      'SELECT id, name, description, price, category, stock, images, compat, created_at, promo_percent, promo_active FROM products WHERE id=? AND active=1',
       [req.params.id]
     )
     if (!p) return res.status(404).json({ error: 'Produit introuvable' })
     p.images = (() => { try { return JSON.parse(p.images) } catch { return [] } })()
+    p.compat = parseCompat(p.compat)
     res.json(p)
   } catch { res.status(500).json({ error: 'Erreur serveur' }) }
 })
@@ -1106,6 +1134,7 @@ app.get('/admin/products', adminAuth, async (req, res) => {
     res.json(rows.map(p => ({
       ...p,
       images: (() => { try { return JSON.parse(p.images) } catch { return [] } })(),
+      compat: parseCompat(p.compat),
     })))
   } catch { res.status(500).json({ error: 'Erreur serveur' }) }
 })
@@ -1123,12 +1152,12 @@ const normalizeImages = images => {
 
 /* ── POST /admin/products ────────────────────────────── */
 app.post('/admin/products', adminAuth, async (req, res) => {
-  const { name, description, price, category, stock, images } = req.body
+  const { name, description, price, category, stock, images, compat } = req.body
   if (!name || price === undefined) return res.status(400).json({ error: 'Nom et prix requis' })
   try {
     const [r] = await pool.execute(
-      'INSERT INTO products (name, description, price, category, stock, images) VALUES (?, ?, ?, ?, ?, ?)',
-      [name.trim(), description || '', price, category || '', stock || 0, normalizeImages(images) ?? '[]']
+      'INSERT INTO products (name, description, price, category, stock, images, compat) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [name.trim(), description || '', price, category || '', stock || 0, normalizeImages(images) ?? '[]', normalizeCompat(compat) ?? '[]']
     )
     const [rows] = await pool.execute('SELECT * FROM products WHERE id = ?', [r.insertId])
     await writeLog(req.user.id, req.user.name, 'product_add', 'product', r.insertId, name.trim(), null, category || null)
@@ -1138,15 +1167,15 @@ app.post('/admin/products', adminAuth, async (req, res) => {
 
 /* ── PUT /admin/products/:id ─────────────────────────── */
 app.put('/admin/products/:id', adminAuth, async (req, res) => {
-  const { name, description, price, category, stock, images, active } = req.body
+  const { name, description, price, category, stock, images, compat, active } = req.body
   try {
     const [[prev]] = await pool.execute('SELECT name, price, category, stock FROM products WHERE id=?', [req.params.id])
     await pool.execute(
       `UPDATE products SET name=COALESCE(?,name), description=COALESCE(?,description),
        price=COALESCE(?,price), category=COALESCE(?,category), stock=COALESCE(?,stock),
-       images=COALESCE(?,images), active=COALESCE(?,active) WHERE id=?`,
+       images=COALESCE(?,images), compat=COALESCE(?,compat), active=COALESCE(?,active) WHERE id=?`,
       [name||null, description||null, price??null, category||null, stock??null,
-       normalizeImages(images), active??null, req.params.id]
+       normalizeImages(images), normalizeCompat(compat), active??null, req.params.id]
     )
     const [rows] = await pool.execute('SELECT * FROM products WHERE id = ?', [req.params.id])
     if (prev) {
@@ -2032,8 +2061,9 @@ if (process.env.FRONTEND_DIST) {
         [Number(req.params[0])]
       )
       if (!p) return fallback()
-      let img = null
-      try { img = (JSON.parse(p.images) || [])[0]?.src } catch {}
+      let srcs = []
+      try { srcs = (JSON.parse(p.images) || []).map(i => i?.src).filter(Boolean) } catch {}
+      const img = srcs[0] || null
       const price  = p.promo_active ? Math.round(p.price * (1 - p.promo_percent / 100)) : p.price
       const title  = `${p.name} — ${Number(price).toLocaleString('fr-FR')} Ar | VaRyGasy`
       const desc   = (p.description || 'Accessoire gaming disponible chez VaRyGasy — livraison sur Antananarivo.').slice(0, 200)
@@ -2058,7 +2088,7 @@ if (process.env.FRONTEND_DIST) {
         '@context': 'https://schema.org/',
         '@type': 'Product',
         name: p.name,
-        image: [imgUrl],
+        image: srcs.length ? srcs.map(s => SITE + s) : [imgUrl],
         description: desc,
         category: p.category || undefined,
         brand: { '@type': 'Brand', name: 'VaRyGasy' },

@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS products (
   category      VARCHAR(100),                        -- Ventilateur | Finger Sleeve | Câble | …
   stock         INT          NOT NULL DEFAULT 0,
   images        LONGTEXT,                            -- JSON : [{"src":"/images/..."}]
+  compat        TEXT,                                -- JSON : ["iPhone","Android",…] (compatibilité)
   active        TINYINT(1)   DEFAULT 1,              -- 0 = archivé (soft delete)
   promo_percent INT          NOT NULL DEFAULT 0,     -- % de réduction (5-90)
   promo_active  TINYINT(1)   NOT NULL DEFAULT 0,     -- 1 = affiché dans /catalogue > Promotions

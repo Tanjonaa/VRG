@@ -1,14 +1,22 @@
 import ModalOverlay from '../components/ModalOverlay.jsx'
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { Plus, Pencil, Trash2, X, Check, AlertCircle, Search, Package, Upload, Image } from 'lucide-react'
+import React, { useState, useEffect, useCallback } from 'react'
+import { Plus, Pencil, Trash2, X, Check, AlertCircle, Search, Package, Image, ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { getCatStyle } from '../../lib/catColors.js'
+import { COMPAT_PRESETS, parseCompat, canonCompat } from '../../lib/product.js'
 import AdminDropdown from '../components/AdminDropdown.jsx'
 
 const BASE  = '/api'
 const h     = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('vrg_token')}` })
 const hAuth = () => ({ Authorization: `Bearer ${localStorage.getItem('vrg_token')}` })
 
-const empty = { name: '', description: '', price: '', category: '', stock: '', images: [] }
+const empty = { name: '', description: '', price: '', category: '', stock: '', images: [], compat: [] }
+const MAX_PHOTOS = 10
+
+/* images arrive soit en tableau, soit en chaîne JSON (API admin) */
+const toArr = (raw) => {
+  if (Array.isArray(raw)) return raw
+  try { return JSON.parse(raw || '[]') || [] } catch { return [] }
+}
 
 const ANIM_STYLE = `
 @keyframes rowIn {
@@ -30,12 +38,12 @@ export default function Products() {
   const [promoForm,   setPromoForm]   = useState({ promo_active: false, promo_percent: 10 })
   const [promoBusy,   setPromoBusy]   = useState(false)
 
-  /* Image upload state */
-  const [imageFile,    setImageFile]    = useState(null)   // File sélectionné
-  const [imagePreview, setImagePreview] = useState(null)   // URL blob local
-  const [uploading,    setUploading]    = useState(false)
-  const [dragOver,     setDragOver]     = useState(false)
-  const fileInputRef = useRef(null)
+  /* Galerie photos : [{ src }] (déjà en ligne) ou [{ file, preview }] (à uploader).
+     L'ordre est celui affiché en boutique ; la première est la photo principale. */
+  const [gallery,   setGallery]   = useState([])
+  const [uploading, setUploading] = useState(null)   // null | { done, total }
+  const [dragOver,  setDragOver]  = useState(false)
+  const [compatInput, setCompatInput] = useState('')
 
   const load = () =>
     fetch(`${BASE}/admin/products`, { headers: h() }).then(r => r.json()).then(setProducts)
@@ -45,61 +53,93 @@ export default function Products() {
 
   useEffect(() => { load(); loadCats() }, [])
 
+  const revokeAll = (list) => list.forEach(g => g.preview && URL.revokeObjectURL(g.preview))
+
   const openAdd = () => {
     setForm(empty); setModal('add'); setMsg(null)
-    setImageFile(null); setImagePreview(null)
+    revokeAll(gallery); setGallery([])
   }
   const openEdit = (p) => {
-    setForm({ ...p, price: p.price, stock: p.stock, images: p.images || [] })
+    setForm({ ...p, price: p.price, stock: p.stock, images: p.images || [], compat: parseCompat(p.compat) })
+    setCompatInput('')
     setModal(p); setMsg(null)
-    setImageFile(null)
-    /* Pré-charger l'image existante */
-    const arr = Array.isArray(p.images) ? p.images : []
-    setImagePreview(arr[0]?.src || null)
+    revokeAll(gallery)
+    setGallery(toArr(p.images).filter(im => im?.src).map(im => ({ src: im.src })))
   }
   const closeModal = () => {
     setModal(null)
-    if (imagePreview && imageFile) URL.revokeObjectURL(imagePreview)
-    setImageFile(null); setImagePreview(null); setMsg(null)
+    revokeAll(gallery); setGallery([]); setMsg(null)
   }
 
-  /* Sélection fichier */
-  const selectFile = useCallback((file) => {
-    if (!file) return
+  /* Ajout de fichiers (sélection multiple ou glisser-déposer) */
+  const addFiles = useCallback((fileList) => {
     /* On n'exige pas un type image/* strict : certains mobiles (iPhone HEIC)
        envoient un type vide. Le backend valide de toute façon le format. */
-    if (file.type && !file.type.startsWith('image/')) {
-      setMsg({ type: 'err', text: 'Ce fichier n\'est pas une image' })
-      return
-    }
-    if (imageFile) URL.revokeObjectURL(imagePreview)
-    setImageFile(file)
-    setImagePreview(URL.createObjectURL(file))
-  }, [imageFile, imagePreview])
+    const files = Array.from(fileList || []).filter(f => !f.type || f.type.startsWith('image/'))
+    if (!files.length) { if (fileList?.length) setMsg({ type: 'err', text: 'Ces fichiers ne sont pas des images' }); return }
+    setGallery(prev => {
+      const room = MAX_PHOTOS - prev.length
+      if (files.length > room) setMsg({ type: 'err', text: `Maximum ${MAX_PHOTOS} photos par article` })
+      else setMsg(null)
+      return [...prev, ...files.slice(0, Math.max(0, room)).map(file => ({ file, preview: URL.createObjectURL(file) }))]
+    })
+  }, [])
 
-  const onFileInput = (e) => selectFile(e.target.files[0])
+  const onFileInput = (e) => { addFiles(e.target.files); e.target.value = '' }
   const onDrop = (e) => {
     e.preventDefault(); setDragOver(false)
-    selectFile(e.dataTransfer.files[0])
+    addFiles(e.dataTransfer.files)
   }
+
+  /* Tags de compatibilité */
+  const hasCompat    = (t) => form.compat.some(c => c.toLowerCase() === t.toLowerCase())
+  const toggleCompat = (t) => setForm(f => ({
+    ...f, compat: f.compat.some(c => c.toLowerCase() === t.toLowerCase())
+      ? f.compat.filter(c => c.toLowerCase() !== t.toLowerCase())
+      : [...f.compat, t],
+  }))
+  const addCustomCompat = () => {
+    const t = canonCompat(compatInput.trim().replace(/\s+/g, ' ').slice(0, 30))
+    if (t && !hasCompat(t) && form.compat.length < 15) setForm(f => ({ ...f, compat: [...f.compat, t] }))
+    setCompatInput('')
+  }
+
+  const removePhoto = (i) => setGallery(prev => {
+    const g = prev[i]; if (g?.preview) URL.revokeObjectURL(g.preview)
+    return prev.filter((_, k) => k !== i)
+  })
+  const movePhoto = (i, dir) => setGallery(prev => {
+    const j = i + dir
+    if (j < 0 || j >= prev.length) return prev
+    const next = [...prev]; [next[i], next[j]] = [next[j], next[i]]
+    return next
+  })
+  const makeMain = (i) => setGallery(prev => [prev[i], ...prev.filter((_, k) => k !== i)])
 
   /* Upload + save */
   const save = async (e) => {
     e.preventDefault()
     setBusy(true); setMsg(null)
     try {
-      /* 1 — Upload image si nouveau fichier */
-      let images = form.images
-      if (imageFile) {
-        setUploading(true)
+      /* 1 — Upload des nouvelles photos, une par une, dans l'ordre de la galerie */
+      const pending = gallery.filter(g => g.file).length
+      let done = 0
+      const images = []
+      for (const g of gallery) {
+        if (!g.file) { images.push({ src: g.src }); continue }
+        setUploading({ done, total: pending })
         const fd = new FormData()
-        fd.append('image', imageFile)
+        fd.append('image', g.file)
         const up = await fetch(`${BASE}/admin/upload`, { method: 'POST', headers: hAuth(), body: fd })
-        const upData = await up.json()
-        setUploading(false)
-        if (!up.ok) throw new Error(upData.error || 'Erreur upload')
-        images = [{ src: upData.src }]
+        const upData = await up.json().catch(() => ({}))
+        if (!up.ok) throw new Error(upData.error || `Erreur upload (${g.file.name})`)
+        images.push({ src: upData.src })
+        done++
       }
+      setUploading(null)
+      /* Les photos déjà en ligne ne sont plus ré-uploadées si on réessaie après une erreur */
+      revokeAll(gallery)
+      setGallery(images.map(im => ({ src: im.src })))
 
       /* 2 — Sauvegarder l'article */
       const body   = { ...form, price: Number(form.price), stock: Number(form.stock), images }
@@ -112,7 +152,7 @@ export default function Products() {
       await load(); await loadCats()
       setTimeout(() => closeModal(), 1200)
     } catch (err) {
-      setUploading(false)
+      setUploading(null)
       setMsg({ type: 'err', text: err.message })
     } finally { setBusy(false) }
   }
@@ -148,14 +188,6 @@ export default function Products() {
     .filter(p => p.active)
     .filter(p => catFilter === 'all' || p.category === catFilter)
     .filter(p => !search || p.name.toLowerCase().includes(search.toLowerCase()))
-
-  /* Image existante dans le formulaire (si pas de nouveau fichier) */
-  const existingImg = (() => {
-    try {
-      const arr = Array.isArray(form.images) ? form.images : JSON.parse(form.images || '[]')
-      return arr[0]?.src || null
-    } catch { return null }
-  })()
 
   return (
     <div>
@@ -239,7 +271,14 @@ export default function Products() {
                   <td style={{ padding: '13px 16px', fontWeight: 600, color: 'var(--color-text)', width: '30%' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <ThumbImg images={p.images} name={p.name} category={p.category} />
-                      {p.name}
+                      <div style={{ minWidth: 0 }}>
+                        {p.name}
+                        {parseCompat(p.compat).length > 0 && (
+                          <div style={{ fontSize: 10, fontWeight: 500, color: 'var(--color-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {parseCompat(p.compat).join(' · ')}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td style={{ padding: '13px 16px', color: 'var(--color-muted)' }}>{p.category || '—'}</td>
@@ -388,33 +427,49 @@ export default function Products() {
 
             <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
 
-              {/* ── Zone image ────────────────────────────── */}
+              {/* ── Galerie photos ────────────────────────── */}
               <div>
-                <label style={labelStyle}>Image du produit</label>
-                <input id="prod-image-input" ref={fileInputRef} type="file" accept="image/*" onChange={onFileInput} style={{ display: 'none' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <label style={labelStyle}>Photos du produit</label>
+                  <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{gallery.length}/{MAX_PHOTOS}</span>
+                </div>
+                <input id="prod-image-input" type="file" accept="image/*" multiple onChange={onFileInput} style={{ display: 'none' }} />
 
-                {imagePreview ? (
-                  /* Prévisualisation */
-                  <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--color-border-strong)', aspectRatio: '16/9', background: 'var(--color-bg-alt)' }}>
-                    <img src={imagePreview} alt="aperçu"
-                      style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                    {/* Boutons toujours visibles (pas de hover requis — indispensable sur mobile) */}
-                    <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 8 }}>
-                      <label htmlFor="prod-image-input"
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 9, background: 'rgba(245,183,10,0.95)', border: 'none', color: 'var(--color-on-gold)', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
-                        <Upload size={13} /> Changer
-                      </label>
-                      <button type="button" onClick={() => { setImageFile(null); setImagePreview(null) }}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 9, background: 'rgba(240,82,82,0.9)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
-                        <X size={13} /> Supprimer
-                      </button>
-                    </div>
-                    {/* Badge source */}
-                    <div style={{ position: 'absolute', bottom: 8, right: 8, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: imageFile ? 'rgba(245,183,10,0.85)' : 'rgba(255,255,255,0.15)', color: 'var(--color-on-gold)' }}>
-                      {imageFile ? 'Nouveau fichier' : 'Image actuelle'}
-                    </div>
+                {gallery.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8, marginBottom: 8 }}>
+                    {gallery.map((g, i) => (
+                      <div key={g.preview || g.src}
+                        style={{ position: 'relative', aspectRatio: '1', borderRadius: 10, overflow: 'hidden', background: 'var(--color-bg-alt)',
+                          border: i === 0 ? '2px solid var(--color-gold)' : '1px solid var(--color-border-strong)' }}>
+                        <img src={g.preview || g.src} alt={`Photo ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        {/* Boutons toujours visibles (pas de hover requis — indispensable sur mobile) */}
+                        <button type="button" onClick={() => removePhoto(i)} aria-label={`Supprimer la photo ${i + 1}`} title="Supprimer"
+                          style={{ ...thumbBtn, top: 4, right: 4, background: 'rgba(240,82,82,0.92)', color: '#fff' }}>
+                          <X size={13} />
+                        </button>
+                        {i === 0
+                          ? <span style={{ position: 'absolute', top: 4, left: 4, fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 99, background: 'var(--color-gold)', color: 'var(--color-on-gold)' }}>PRINCIPALE</span>
+                          : <button type="button" onClick={() => makeMain(i)} aria-label={`Définir la photo ${i + 1} comme principale`} title="Photo principale"
+                              style={{ ...thumbBtn, top: 4, left: 4 }}>
+                              <Star size={12} />
+                            </button>}
+                        <div style={{ position: 'absolute', bottom: 4, left: 4, right: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <button type="button" onClick={() => movePhoto(i, -1)} disabled={i === 0} aria-label="Déplacer à gauche"
+                            style={{ ...thumbBtn, position: 'static', opacity: i === 0 ? 0.3 : 1 }}>
+                            <ChevronLeft size={14} />
+                          </button>
+                          {g.file && <span style={{ fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 99, background: 'rgba(245,183,10,0.9)', color: 'var(--color-on-gold)' }}>NOUVEAU</span>}
+                          <button type="button" onClick={() => movePhoto(i, 1)} disabled={i === gallery.length - 1} aria-label="Déplacer à droite"
+                            style={{ ...thumbBtn, position: 'static', opacity: i === gallery.length - 1 ? 0.3 : 1 }}>
+                            <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ) : (
+                )}
+
+                {gallery.length < MAX_PHOTOS && (
                   /* Drop zone : <label> natif → ouvre le sélecteur au tap sur mobile
                      (le .click() JS sur input display:none est bloqué par certains mobiles) */
                   <label
@@ -425,25 +480,54 @@ export default function Products() {
                     style={{
                       display: 'block',
                       border: `2px dashed ${dragOver ? 'rgba(245,183,10,0.6)' : 'rgba(255,255,255,0.12)'}`,
-                      borderRadius: 12, padding: '32px 20px', textAlign: 'center', cursor: 'pointer',
+                      borderRadius: 12, padding: gallery.length ? '14px 16px' : '32px 20px', textAlign: 'center', cursor: 'pointer',
                       background: dragOver ? 'rgba(245,183,10,0.05)' : 'rgba(255,255,255,0.02)',
                       transition: 'all 0.2s',
                     }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(245,183,10,0.1)', border: '1px solid rgba(245,183,10,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ display: 'flex', flexDirection: gallery.length ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                      <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(245,183,10,0.1)', border: '1px solid rgba(245,183,10,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <Image size={20} color="var(--color-gold)" />
                       </div>
-                      <div>
+                      <div style={{ textAlign: gallery.length ? 'left' : 'center' }}>
                         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text)', marginBottom: 4 }}>
-                          Toucher pour ajouter une photo
+                          {gallery.length ? 'Ajouter d\'autres photos' : 'Toucher pour ajouter des photos'}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--color-muted)' }}>
-                          ou glisser une image — JPG, PNG, WebP, AVIF · max 5 Mo
+                          plusieurs à la fois possible — JPG, PNG, WebP, AVIF · max 5 Mo chacune
                         </div>
                       </div>
                     </div>
                   </label>
                 )}
+              </div>
+
+              {/* ── Compatibilité ─────────────────────────── */}
+              <div>
+                <label style={labelStyle}>Compatible avec</label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {[...COMPAT_PRESETS, ...form.compat.filter(c => !COMPAT_PRESETS.some(p => p.toLowerCase() === c.toLowerCase()))].map(t => {
+                    const on = hasCompat(t)
+                    return (
+                      <button key={t} type="button" onClick={() => toggleCompat(t)} aria-pressed={on}
+                        style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 11px', borderRadius: 99, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                          border: `1px solid ${on ? 'var(--color-gold)' : 'var(--color-border-strong)'}`,
+                          background: on ? 'rgba(245,183,10,0.14)' : 'transparent',
+                          color: on ? 'var(--color-gold)' : 'var(--color-muted)' }}>
+                        {on && <Check size={12} />} {t}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                  <input value={compatInput} onChange={e => setCompatInput(e.target.value)} maxLength={30}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addCustomCompat() } }}
+                    placeholder="Autre (ex : Samsung Galaxy S24)…"
+                    style={{ ...inp, flex: 1, padding: '8px 12px', border: '1px solid var(--color-border-strong)', borderRadius: 9 }} />
+                  <button type="button" onClick={addCustomCompat} disabled={!compatInput.trim()}
+                    style={{ ...btnPrimary, padding: '8px 12px', opacity: compatInput.trim() ? 1 : 0.4 }}>
+                    <Plus size={14} /> Ajouter
+                  </button>
+                </div>
               </div>
 
               {/* Champs texte */}
@@ -482,7 +566,7 @@ export default function Products() {
                 </button>
                 <button type="submit" disabled={busy}
                   style={{ ...btnPrimary, flex: 1, justifyContent: 'center', opacity: busy ? 0.7 : 1 }}>
-                  {uploading ? '📤 Upload…' : busy ? '…' : 'Enregistrer'}
+                  {uploading ? `📤 Photo ${uploading.done + 1}/${uploading.total}…` : busy ? '…' : 'Enregistrer'}
                 </button>
               </div>
             </form>
@@ -581,4 +665,5 @@ function CategoryPicker({ value, categories, onChange }) {
 const labelStyle = { fontSize: 11, fontWeight: 700, color: 'var(--color-muted)', display: 'block', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.07em' }
 const inp        = { width: '100%', background: 'none', border: 'none', outline: 'none', fontSize: 13, color: 'var(--color-text)', fontFamily: 'inherit', boxSizing: 'border-box' }
 const btnPrimary = { display: 'flex', alignItems: 'center', gap: 7, background: 'var(--color-gold)', color: 'var(--color-on-gold)', border: 'none', borderRadius: 10, padding: '10px 16px', cursor: 'pointer', fontSize: 13, fontWeight: 700 }
+const thumbBtn   = { position: 'absolute', width: 24, height: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 7, border: 'none', background: 'rgba(0,0,0,0.6)', color: '#fff', cursor: 'pointer' }
 const btnIcon    = { display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--color-border)', borderRadius: 7, padding: '6px', cursor: 'pointer', color: 'var(--color-muted)', transition: 'all 0.15s' }

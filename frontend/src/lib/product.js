@@ -47,3 +47,19 @@ export function fetchProducts() {
 export function parseJSONSetting(raw, fallback) {
   try { return raw ? { ...fallback, ...JSON.parse(raw) } : fallback } catch { return fallback }
 }
+
+/* Tags de compatibilité proposés dans l'admin (on peut aussi en saisir d'autres) */
+export const COMPAT_PRESETS = [
+  'iPhone', 'Android', 'iPad', 'Tablette Android', 'PC', 'Mac',
+  'PS4', 'PS5', 'Xbox', 'Nintendo Switch', 'Universel',
+]
+
+/* Les tags prédéfinis reprennent leur écriture officielle, même saisis autrement */
+const CANON = new Map(COMPAT_PRESETS.map(t => [t.toLowerCase(), t]))
+export const canonCompat = (t) => CANON.get(String(t).toLowerCase()) || t
+
+export function parseCompat(raw) {
+  let a = raw
+  if (!Array.isArray(a)) { try { a = JSON.parse(raw || '[]') } catch { a = [] } }
+  return Array.isArray(a) ? a.filter(Boolean).map(canonCompat) : []
+}

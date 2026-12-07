@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ShoppingBag, Check, Package } from 'lucide-react'
 import { useCart } from '../../context/CartContext.jsx'
-import { firstImage, isPromo, isNew, finalPrice, fmtAr, toCartItem } from '../../lib/product.js'
+import { firstImage, isPromo, isNew, finalPrice, fmtAr, toCartItem, parseCompat } from '../../lib/product.js'
 
 /* Carte produit de la vitrine : toute la carte ouvre la fiche (/produit/:id),
    le bouton ajoute au panier sans quitter la page. */
@@ -55,6 +55,7 @@ export default function ProductCard({ product, onView, onAdd }) {
           <a href={`/produit/${product.id}`} className="vs-card__link"
             onClick={onView ? (e) => { e.preventDefault(); onView(product) } : undefined}>{product.name}</a>
         </h3>
+        <CompatTags tags={parseCompat(product.compat)} max={3} />
 
         <div className="vs-price">
           <span className={`vs-price__now${promo ? ' vs-price__now--promo' : ''}`}>{fmtAr(finalPrice(product))}</span>
@@ -74,6 +75,19 @@ export default function ProductCard({ product, onView, onAdd }) {
         </button>
       </div>
     </article>
+  )
+}
+
+/* Pastilles « compatible avec » : les max premières + un compteur pour le reste */
+export function CompatTags({ tags, max = Infinity, className = '' }) {
+  if (!tags?.length) return null
+  const shown = tags.slice(0, max)
+  const rest  = tags.length - shown.length
+  return (
+    <ul className={`vs-compat ${className}`} aria-label="Compatible avec">
+      {shown.map(t => <li key={t}>{t}</li>)}
+      {rest > 0 && <li className="vs-compat__more" title={tags.slice(max).join(', ')}>+{rest}</li>}
+    </ul>
   )
 }
 
