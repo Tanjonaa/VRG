@@ -137,7 +137,7 @@ function ProductModal({ product, onClose, onAdd }) {
               <div className="vs-pm__thumbs" role="group" aria-label="Photos du produit">
                 {imgs.map((im, i) => (
                   <button key={i} type="button" onClick={() => scrollToIdx(i)} aria-label={`Photo ${i + 1}`} aria-pressed={i === idx}>
-                    <img src={im.src} alt="" />
+                    <img src={im.src} alt="" loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>

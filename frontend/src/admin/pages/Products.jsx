@@ -12,6 +12,28 @@ const hAuth = () => ({ Authorization: `Bearer ${localStorage.getItem('vrg_token'
 const empty = { name: '', description: '', price: '', category: '', stock: '', images: [], compat: [] }
 const MAX_PHOTOS = 10
 
+/* Allège les photos AVANT l'envoi : 1600 px max sur le grand côté, ré-encodées
+   en WebP. Une photo de téléphone (3-5 Mo) tombe à ~150-300 Ko : la boutique
+   charge bien plus vite, surtout en 3G/4G. Si le navigateur ne sait pas lire
+   le fichier (ex. HEIC) ou si le résultat n'est pas plus léger, on garde
+   l'original. Les GIF (souvent animés) ne sont pas touchés. */
+const MAX_SIDE = 1600
+async function compressImage(file) {
+  if (!file.type || file.type === 'image/gif') return file
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height))
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale)
+    const canvas = document.createElement('canvas')
+    canvas.width = w; canvas.height = h
+    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h)
+    bmp.close?.()
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.82))
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })
+  } catch { return file }
+}
+
 /* images arrive soit en tableau, soit en chaîne JSON (API admin) */
 const toArr = (raw) => {
   if (Array.isArray(raw)) return raw
@@ -129,7 +151,7 @@ export default function Products() {
         if (!g.file) { images.push({ src: g.src }); continue }
         setUploading({ done, total: pending })
         const fd = new FormData()
-        fd.append('image', g.file)
+        fd.append('image', await compressImage(g.file))
         const up = await fetch(`${BASE}/admin/upload`, { method: 'POST', headers: hAuth(), body: fd })
         const upData = await up.json().catch(() => ({}))
         if (!up.ok) throw new Error(upData.error || `Erreur upload (${g.file.name})`)
