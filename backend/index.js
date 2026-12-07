@@ -2077,7 +2077,9 @@ if (process.env.FRONTEND_DIST) {
       }
       let srcs = []
       try { srcs = (JSON.parse(p.images) || []).map(i => i?.src).filter(Boolean) } catch {}
-      const img = srcs[0] || null
+      /* Aperçu WhatsApp : WebP/AVIF souvent non affichés → on privilégie la
+         première photo JPEG/PNG du produit, sinon la première photo tout court */
+      const img = srcs.find(s => /\.(jpe?g|png)$/i.test(s)) || srcs[0] || null
       const price  = p.promo_active ? Math.round(p.price * (1 - p.promo_percent / 100)) : p.price
       const title  = `${p.name} — ${Number(price).toLocaleString('fr-FR')} Ar | VaRyGasy`
       const desc   = (p.description || 'Accessoire gaming disponible chez VaRyGasy — livraison sur Antananarivo.').slice(0, 200)

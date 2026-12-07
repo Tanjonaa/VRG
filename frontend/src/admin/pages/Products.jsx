@@ -13,8 +13,10 @@ const empty = { name: '', description: '', price: '', category: '', stock: '', i
 const MAX_PHOTOS = 10
 
 /* Allège les photos AVANT l'envoi : 1600 px max sur le grand côté, ré-encodées
-   en WebP. Une photo de téléphone (3-5 Mo) tombe à ~150-300 Ko : la boutique
-   charge bien plus vite, surtout en 3G/4G. Si le navigateur ne sait pas lire
+   en JPEG. Une photo de téléphone (3-5 Mo) tombe à ~200-400 Ko : la boutique
+   charge bien plus vite, surtout en 3G/4G. JPEG plutôt que WebP : WhatsApp
+   n'affiche souvent pas les images WebP dans l'aperçu d'un lien partagé
+   (og:image). Fond blanc pour les PNG transparents. Si le navigateur ne sait pas lire
    le fichier (ex. HEIC) ou si le résultat n'est pas plus léger, on garde
    l'original. Les GIF (souvent animés) ne sont pas touchés. */
 const MAX_SIDE = 1600
@@ -26,11 +28,14 @@ async function compressImage(file) {
     const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale)
     const canvas = document.createElement('canvas')
     canvas.width = w; canvas.height = h
-    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h)
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, w, h)
+    ctx.drawImage(bmp, 0, 0, w, h)
     bmp.close?.()
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.82))
-    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85))
+    if (!blob || blob.type !== 'image/jpeg' || blob.size >= file.size) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
   } catch { return file }
 }
 
