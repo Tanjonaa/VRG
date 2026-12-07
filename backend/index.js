@@ -2128,11 +2128,15 @@ if (process.env.FRONTEND_DIST) {
      (prend le pas sur le fichier statique de dist/) */
   app.get('/sitemap.xml', async (req, res) => {
     try {
-      const [rows] = await pool.execute('SELECT id, name FROM products WHERE active=1 AND stock > 0 ORDER BY id')
+      const [rows] = await pool.execute('SELECT id, name, COALESCE(updated_at, created_at) AS modified FROM products WHERE active=1 AND stock > 0 ORDER BY id')
+      /* <lastmod> : Google revient plus vite sur les fiches modifiées (prix, photos…) */
+      const day = d => { if (!d) return null; try { return new Date(d).toISOString().slice(0, 10) } catch { return null } }
+      const lastmod = d => (day(d) ? `<lastmod>${day(d)}</lastmod>` : '')
+      const newest = rows.reduce((max, r) => (r.modified && (!max || new Date(r.modified) > new Date(max)) ? r.modified : max), null)
       const urls = [
         `<url><loc>${SITE}/</loc><priority>1.0</priority></url>`,
-        `<url><loc>${SITE}/catalogue</loc><priority>0.9</priority></url>`,
-        ...rows.map(r => `<url><loc>${SITE}${productPath(r)}</loc><priority>0.8</priority></url>`),
+        `<url><loc>${SITE}/catalogue</loc>${lastmod(newest)}<priority>0.9</priority></url>`,
+        ...rows.map(r => `<url><loc>${SITE}${productPath(r)}</loc>${lastmod(r.modified)}<priority>0.8</priority></url>`),
         `<url><loc>${SITE}/confidentialite</loc><priority>0.2</priority></url>`,
         `<url><loc>${SITE}/cgu</loc><priority>0.2</priority></url>`,
       ].join('')
