@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { m } from 'framer-motion'
 import { ArrowRight, Star, Truck, Wallet, ShieldCheck } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings.js'
-import { fetchProducts, firstImage, finalPrice, fmtAr, isPromo, parseJSONSetting } from '../lib/product.js'
+import { fetchProducts, firstImage, finalPrice, fmtAr, isPromo, parseJSONSetting, productPath } from '../lib/product.js'
 
 /* Textes éditables depuis l'admin (setting hero_content) */
 const DEFAULT_HERO = {
@@ -93,7 +93,7 @@ export default function Hero() {
 
           {/* Carte produit flottante */}
           {featured && (
-            <m.a href={`/produit/${featured.id}`}
+            <m.a href={productPath(featured)}
               initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="vs-card"

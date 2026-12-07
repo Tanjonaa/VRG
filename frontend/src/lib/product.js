@@ -63,3 +63,23 @@ export function parseCompat(raw) {
   if (!Array.isArray(a)) { try { a = JSON.parse(raw || '[]') } catch { a = [] } }
   return Array.isArray(a) ? a.filter(Boolean).map(canonCompat) : []
 }
+
+/* URL produit « pro » : /produit/<nom-du-produit>-<id> (ex. /produit/powerbank-20000mah-2).
+   Le nom rend le lien lisible et améliore le SEO ; l'id final garantit un lien
+   unique et stable même si le nom change. Même logique côté backend (index.js). */
+export const slugify = (s) => String(s || '')
+  .replace(/(\d)[\s  ]+(?=\d)/g, '$1')   // « 20 000 » → « 20000 »
+  .normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  .slice(0, 80).replace(/-+$/, '')
+
+export const productPath = (p) => {
+  const s = slugify(p?.name)
+  return `/produit/${s ? `${s}-` : ''}${p?.id}`
+}
+
+/* Accepte /produit/<slug>-<id> et les anciens liens /produit/<id> */
+export const productIdFromPath = (path) => {
+  const m = String(path || '').match(/^\/produit\/(?:[^/]*-)?(\d+)\/?$/)
+  return m ? Number(m[1]) : null
+}

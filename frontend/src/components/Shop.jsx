@@ -13,7 +13,7 @@ import {
   X, Package, Truck, Wallet, ShieldCheck, Check, ShoppingBag, MessageCircle, Link2,
   Search, User, ChevronLeft, ChevronRight, ChevronDown, SlidersHorizontal, LayoutGrid, List, SearchX, ArrowRight,
 } from 'lucide-react'
-import { isPromo, finalPrice, fmtAr, parseCompat } from '../lib/product.js'
+import { isPromo, finalPrice, fmtAr, parseCompat, productPath, productIdFromPath } from '../lib/product.js'
 
 /* ─── helpers ─── */
 const fmt = n => Number(n).toLocaleString('fr-FR')
@@ -42,7 +42,7 @@ function ProductModal({ product, onClose, onAdd }) {
   const promo = product ? isPromo(product) : false
   const price = product ? finalPrice(product) : 0
 
-  const shareUrl  = `https://varygasy.net/produit/${product?.id}`
+  const shareUrl  = `https://varygasy.net${productPath(product)}`
   const shareText = `${product?.name} · ${fmt(price)} Ar — ${shareUrl}`
   const copyLink = async () => {
     /* Partage natif sur mobile, copie du lien sinon */
@@ -468,7 +468,7 @@ function ProductRow({ product: p, onAdd, onView }) {
       <div className="vs-li__body">
         {p.category && <span className="vs-card__cat">{p.category}</span>}
         <h3 className="vs-li__name">
-          <a href={`/produit/${p.id}`} className="vs-card__link" onClick={e => { e.preventDefault(); onView(p) }}>{p.name}</a>
+          <a href={productPath(p)} className="vs-card__link" onClick={e => { e.preventDefault(); onView(p) }}>{p.name}</a>
         </h3>
         <CompatTags tags={parseCompat(p.compat)} max={4} />
         {p.description && <p className="vs-li__desc">{p.description}</p>}
@@ -633,11 +633,12 @@ function ShopInner() {
       const list = Array.isArray(d) ? d : []
       setProducts(list)
       setLoading(false)
-      /* Arrivée directe via /produit/:id (lien partagé) → ouvre la fiche */
-      const m = window.location.pathname.match(/^\/produit\/(\d+)/)
-      if (m) {
-        const p = list.find(x => x.id === Number(m[1]))
-        if (p) setModal(p)
+      /* Arrivée directe via /produit/<nom>-<id> (ou ancien /produit/<id>) → ouvre la fiche
+         et remet l'URL au format officiel si besoin */
+      const id = productIdFromPath(window.location.pathname)
+      if (id) {
+        const p = list.find(x => x.id === id)
+        if (p) { setModal(p); window.history.replaceState(null, '', productPath(p) + window.location.search) }
       }
     }).catch(() => setLoading(false))
   }, [])
@@ -651,7 +652,7 @@ function ShopInner() {
   const onSearch = v => { setSearch(v); if (navTab !== 'catalogue') goTab('catalogue') }
 
   /* URL synchronisée avec la fiche ouverte : chaque produit est partageable */
-  const openProduct  = (p) => { setModal(p); window.history.replaceState(null, '', `/produit/${p.id}`) }
+  const openProduct  = (p) => { setModal(p); window.history.replaceState(null, '', productPath(p)) }
   const closeProduct = () => { setModal(null); window.history.replaceState(null, '', tabUrl(navTab)) }
 
   const cats = Object.entries(

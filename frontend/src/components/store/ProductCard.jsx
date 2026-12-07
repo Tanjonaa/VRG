@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ShoppingBag, Check, Package } from 'lucide-react'
 import { useCart } from '../../context/CartContext.jsx'
-import { firstImage, isPromo, isNew, finalPrice, fmtAr, toCartItem, parseCompat } from '../../lib/product.js'
+import { firstImage, isPromo, isNew, finalPrice, fmtAr, toCartItem, parseCompat, productPath } from '../../lib/product.js'
 
 /* Carte produit de la vitrine : toute la carte ouvre la fiche (/produit/:id),
    le bouton ajoute au panier sans quitter la page. */
@@ -52,7 +52,7 @@ export default function ProductCard({ product, onView, onAdd }) {
         {product.category && <span className="vs-card__cat">{product.category}</span>}
         <h3 className="vs-card__name" style={{ margin: 0 }}>
           {/* Lien étendu : son ::after couvre toute la carte */}
-          <a href={`/produit/${product.id}`} className="vs-card__link"
+          <a href={productPath(product)} className="vs-card__link"
             onClick={onView ? (e) => { e.preventDefault(); onView(product) } : undefined}>{product.name}</a>
         </h3>
         <CompatTags tags={parseCompat(product.compat)} max={3} />

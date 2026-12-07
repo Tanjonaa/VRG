@@ -2048,12 +2048,21 @@ app.use('/images/uploads', express.static(UPLOAD_DIR, {
 if (process.env.FRONTEND_DIST) {
   const dist = process.env.FRONTEND_DIST
   const SITE = 'https://varygasy.net'
+  /* URL produit : /produit/<nom-du-produit>-<id> — même logique que frontend/src/lib/product.js */
+  const slugify = s => String(s || '')
+    .replace(/(\d)[\s  ]+(?=\d)/g, '$1')   // « 20 000 » → « 20000 »
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 80).replace(/-+$/, '')
+  const productPath = p => { const sl = slugify(p.name); return `/produit/${sl ? sl + '-' : ''}${p.id}` }
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
   /* /produit/:id — sert index.html avec les balises OG du produit injectées.
      Les robots WhatsApp/Facebook n'exécutent pas le JS : sans cette injection,
      tout lien produit partagé afficherait l'aperçu générique du site. */
-  app.get(/^\/produit\/(\d+)$/, async (req, res) => {
+  /* Accepte /produit/<nom>-<id> et les anciens liens /produit/<id> ; une URL non
+     conforme (ancien lien, produit renommé) est redirigée en 301 vers l'officielle. */
+  app.get(/^\/produit\/(?:[^/]*-)?(\d+)\/?$/, async (req, res) => {
     const fallback = () => res.sendFile(path.join(dist, 'index.html'))
     try {
       const [[p]] = await pool.execute(
@@ -2061,6 +2070,11 @@ if (process.env.FRONTEND_DIST) {
         [Number(req.params[0])]
       )
       if (!p) return fallback()
+      const canonical = productPath(p)
+      if (req.path !== canonical) {
+        const q = req.originalUrl.indexOf('?')
+        return res.redirect(301, canonical + (q >= 0 ? req.originalUrl.slice(q) : ''))
+      }
       let srcs = []
       try { srcs = (JSON.parse(p.images) || []).map(i => i?.src).filter(Boolean) } catch {}
       const img = srcs[0] || null
@@ -2068,7 +2082,7 @@ if (process.env.FRONTEND_DIST) {
       const title  = `${p.name} — ${Number(price).toLocaleString('fr-FR')} Ar | VaRyGasy`
       const desc   = (p.description || 'Accessoire gaming disponible chez VaRyGasy — livraison sur Antananarivo.').slice(0, 200)
       const imgUrl = img ? SITE + img : `${SITE}/images/gallery/hero-gaming.jpg`
-      const url    = `${SITE}/produit/${p.id}`
+      const url    = SITE + canonical
       let html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
       html = html
         .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
@@ -2112,11 +2126,11 @@ if (process.env.FRONTEND_DIST) {
      (prend le pas sur le fichier statique de dist/) */
   app.get('/sitemap.xml', async (req, res) => {
     try {
-      const [rows] = await pool.execute('SELECT id FROM products WHERE active=1 AND stock > 0 ORDER BY id')
+      const [rows] = await pool.execute('SELECT id, name FROM products WHERE active=1 AND stock > 0 ORDER BY id')
       const urls = [
         `<url><loc>${SITE}/</loc><priority>1.0</priority></url>`,
         `<url><loc>${SITE}/catalogue</loc><priority>0.9</priority></url>`,
-        ...rows.map(r => `<url><loc>${SITE}/produit/${r.id}</loc><priority>0.8</priority></url>`),
+        ...rows.map(r => `<url><loc>${SITE}${productPath(r)}</loc><priority>0.8</priority></url>`),
         `<url><loc>${SITE}/confidentialite</loc><priority>0.2</priority></url>`,
         `<url><loc>${SITE}/cgu</loc><priority>0.2</priority></url>`,
       ].join('')
