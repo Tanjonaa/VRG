@@ -2124,6 +2124,50 @@ if (process.env.FRONTEND_DIST) {
     } catch { fallback() }
   })
 
+  /* /catalogue?cat=<catégorie> ou ?compat=<tag> — aperçu de partage propre à la
+     sélection (titre, nombre de produits, prix de départ, photo d'un produit).
+     Sans ça, Facebook/WhatsApp affichent l'aperçu générique du site. */
+  app.get('/catalogue', async (req, res, next) => {
+    const cat    = typeof req.query.cat === 'string' ? req.query.cat.trim() : ''
+    const compat = typeof req.query.compat === 'string' ? req.query.compat.trim() : ''
+    if (!cat && !compat) return next()
+    try {
+      const [rows] = await pool.execute(
+        'SELECT id, name, price, images, category, compat, stock, promo_percent, promo_active, created_at FROM products WHERE active=1 AND stock > 0 ORDER BY created_at DESC'
+      )
+      const list = rows.filter(p =>
+        (!cat || (p.category || '').toLowerCase() === cat.toLowerCase()) &&
+        (!compat || parseCompat(p.compat).some(t => t.toLowerCase() === compat.toLowerCase())))
+      if (!list.length) return next()
+      const label  = cat ? (list[0].category || cat) : `Compatible ${COMPAT_CANON.get(compat.toLowerCase()) || compat}`
+      const final  = p => (p.promo_active ? Math.round(p.price * (1 - p.promo_percent / 100)) : p.price)
+      const from   = Math.min(...list.map(final))
+      const n      = list.length
+      /* Photo : la première JPEG/PNG trouvée (WebP mal affiché par WhatsApp), sinon la première photo */
+      const photos = list.flatMap(p => { try { return (JSON.parse(p.images) || []).map(i => i?.src).filter(Boolean) } catch { return [] } })
+      const img    = photos.find(s => /\.(jpe?g|png)$/i.test(s)) || photos[0] || null
+      const imgUrl = img ? SITE + img : `${SITE}/images/gallery/hero-gaming.jpg`
+      const title  = `${label} — ${n} produit${n > 1 ? 's' : ''} dès ${Number(from).toLocaleString('fr-FR')} Ar | VaRyGasy`
+      const names  = list.slice(0, 3).map(p => p.name).join(' · ')
+      const desc   = `${names}${n > 3 ? ' et plus' : ''}. Livraison 24 h à Antananarivo, paiement mobile money ou à la livraison.`.slice(0, 200)
+      const url    = `${SITE}/catalogue?${cat ? 'cat=' + encodeURIComponent(cat) : 'compat=' + encodeURIComponent(compat)}`
+      let html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
+      html = html
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
+        .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(desc)}$2`)
+        .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${esc(url)}$2`)
+        .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${esc(url)}$2`)
+        .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
+        .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(desc)}$2`)
+        .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${esc(imgUrl)}$2`)
+        .replace(/<meta property="og:image:(width|height)" content="[^"]*"\s*\/>\s*/g, '')
+        .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
+        .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(desc)}$2`)
+        .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${esc(imgUrl)}$2`)
+      res.send(html)
+    } catch { next() }
+  })
+
   /* Sitemap dynamique : pages fixes + tous les produits en ligne
      (prend le pas sur le fichier statique de dist/) */
   app.get('/sitemap.xml', async (req, res) => {
